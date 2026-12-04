@@ -269,8 +269,9 @@ class Genzo_Turnstile extends Module
 
         $turnstileSubmitsValues = explode(',', (string)Configuration::get('GENZO_TURNSTILE_SUBMITS'));
 
-        // Add custom submits to the active array (note: customs submits aren't checked for controller)
-        $turnstileSubmitsCustomValues = explode(',', (string)Configuration::get('GENZO_TURNSTILE_SUBMITS_CUSTOM'));
+        // Custom submits apply on every page, because their forms are rendered on pages of other controllers
+        // (e.g. the product wish form on the contact page posts to genzo_crm/customer_threads)
+        $turnstileSubmitsCustomValues = array_filter(explode(',', (string)Configuration::get('GENZO_TURNSTILE_SUBMITS_CUSTOM')));
 
         foreach ($turnstileSubmitsCustomValues as $customSubmitName) {
             $submitsActive[$customSubmitName] = true; // autoload
@@ -287,18 +288,15 @@ class Genzo_Turnstile extends Module
 
         foreach ($this->turnstile_controllers as $instance => $submitsToCheck) {
 
-            // Check the current controller (has it any possible validation)
+            // Add the active validations of the current controller
             if ($this->context->controller instanceof $instance) {
-                $submitsActive = [];
-
-                // Check if the current controller has any active validations
                 foreach ($submitsToCheck as $submitName => $turnstileAction) {
                     if (in_array($submitName, $turnstileSubmitsValues)) {
                         $submitsActive[$submitName] = !Configuration::get('GENZO_TURNSTILE_ON_INPUT'); // autoload
                     }
                 }
 
-                return $submitsActive;
+                break;
             }
         }
 
